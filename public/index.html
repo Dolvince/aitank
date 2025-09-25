@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Canvas</title>
+  <link rel="stylesheet" href="https://cdn.concisecss.com/concise.min.css">
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: Arial, sans-serif;
+    }
+
+    .container {
+      display: flex;
+      height: 100vh;
+    }
+
+    .sidebar {
+      width: 250px;
+      background-color: #f4f4f4;
+      padding: 20px;
+      box-shadow: 2px 0 5px rgba(0,0,0,0.1);
+      overflow-y: auto;
+    }
+
+    .main-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .top-bar {
+      display: none;
+      background-color: #333;
+      color: white;
+      padding: 10px 20px;
+      align-items: center;
+    }
+
+    .menu-button {
+      background: none;
+      border: none;
+      color: white;
+      font-size: 1.5em;
+      cursor: pointer;
+      margin-right: 15px;
+    }
+
+    .canvas-container {
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background-color: #eee;
+      overflow: auto;
+    }
+
+    #canvas {
+      border: 1px solid #ccc;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+
+    .export-buttons {
+      padding: 10px;
+      text-align: center;
+      background-color: #f9f9f9;
+      border-top: 1px solid #ddd;
+    }
+
+    .export-buttons button {
+      margin: 0 5px;
+      padding: 8px 16px;
+      background-color: #007bff;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .export-buttons button:hover {
+      background-color: #0056b3;
+    }
+
+    @media (max-width: 768px) {
+      .sidebar {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        height: 100%;
+        z-index: 1000;
+      }
+
+      .sidebar.active {
+        display: block;
+      }
+
+      .top-bar {
+        display: flex;
+      }
+
+      .canvas-container {
+        padding-top: 50px; /* Height of top bar */
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="sidebar" id="sidebar">
+      <h2>AI Canvas</h2>
+      <p>智能画布工具</p>
+      <ul>
+        <li><a href="#" onclick="drawRectangle()">绘制矩形</a></li>
+        <li><a href="#" onclick="drawCircle()">绘制圆形</a></li>
+        <li><a href="#" onclick="clearCanvas()">清空画布</a></li>
+      </ul>
+    </div>
+    <div class="main-content">
+      <div class="top-bar">
+        <button class="menu-button" onclick="toggleSidebar()">&#9776;</button>
+        <h3>AI Canvas</h3>
+      </div>
+      <div class="canvas-container">
+        <canvas id="canvas" width="800" height="600"></canvas>
+      </div>
+      <div class="export-buttons">
+        <button onclick="exportCanvas('png')">导出 PNG</button>
+        <button onclick="exportCanvas('jpeg')">导出 JPEG</button>
+        <button onclick="exportCanvas('webp')">导出 WebP</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    let isDrawing = false;
+    let lastX = 0;
+    let lastY = 0;
+
+    function resizeCanvas() {
+      const container = canvas.parentElement;
+      const rect = container.getBoundingClientRect();
+      
+      // Only adjust if container has non-zero dimensions
+      if (rect.width > 0 && rect.height > 0) {
+        // Save current drawing
+        const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        
+        // Resize canvas
+        canvas.width = rect.width;
+        canvas.height = rect.height - 2; // Subtract 2 for border
+        
+        // Restore drawing
+        ctx.putImageData(imageData, 0, 0);
+      }
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+    window.addEventListener('load', resizeCanvas);
+
+    function toggleSidebar() {
+      const sidebar = document.getElementById('sidebar');
+      sidebar.classList.toggle('active');
+    }
+
+    function drawRectangle() {
+      ctx.fillStyle = '#FF0000';
+      ctx.fillRect(50, 50, 100, 100);
+    }
+
+    function drawCircle() {
+      ctx.beginPath();
+      ctx.arc(200, 100, 50, 0, Math.PI * 2);
+      ctx.fillStyle = '#00FF00';
+      ctx.fill();
+    }
+
+    function clearCanvas() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+
+    function exportCanvas(format) {
+      const link = document.createElement('a');
+      link.download = `canvas.${format}`;
+      
+      // For JPEG, we need to handle transparency
+      if (format === 'jpeg') {
+        // Create a temporary canvas to handle background
+        const tmpCanvas = document.createElement('canvas');
+        tmpCanvas.width = canvas.width;
+        tmpCanvas.height = canvas.height;
+        const tmpCtx = tmpCanvas.getContext('2d');
+        
+        // Fill with white background
+        tmpCtx.fillStyle = '#FFFFFF';
+        tmpCtx.fillRect(0, 0, tmpCanvas.width, tmpCanvas.height);
+        
+        // Draw original canvas on top
+        tmpCtx.drawImage(canvas, 0, 0);
+        
+        link.href = tmpCanvas.toDataURL(`image/${format}`, 0.9);
+      } else {
+        link.href = canvas.toDataURL(`image/${format}`);
+      }
+      
+      link.click();
+    }
+
+    // Initialize canvas with some content
+    ctx.fillStyle = '#0000FF';
+    ctx.fillRect(10, 10, 100, 100);
+  </script>
+</body>
+</html>
